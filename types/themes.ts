@@ -149,6 +149,9 @@ export type Theme = {
             text:      Color  // ← theme.text (valeurs)
             textMuted: Color  // ← theme.textMuted (cles)
         }
+        blockpad: {
+            paper: Color  // ← theme.surface (fond de la page recto/verso)
+        }
     }
 }
 

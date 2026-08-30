@@ -213,6 +213,9 @@ export const dark: Theme = {
       text:      dark2.text,
       textMuted: dark2.textMuted,
     },
+    blockpad: {
+      paper: dark2.surface,
+    },
   },
 }
 
@@ -362,6 +365,9 @@ export const light: Theme = {
     keyValueList: {
       text:      light2.text,
       textMuted: light2.textMuted,
+    },
+    blockpad: {
+      paper: light2.surface,
     },
   },
 }

@@ -197,7 +197,7 @@ function PageContent({
   theme: ReturnType<typeof useTheme>['theme']
   showAddInput: boolean
 }) {
-  const paperBg = toCSS(theme.blockpad.paper)
+  const paperBg = toCSS(theme.components.blockpad.paper)
 
   return (
     <div style={{ padding: '18px 16px 14px', background: paperBg, height: '100%', boxSizing: 'border-box' }}>
