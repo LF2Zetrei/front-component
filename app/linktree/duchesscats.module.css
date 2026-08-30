@@ -1,0 +1,369 @@
+/* app/duchesscats/duchesscats.module.css */
+
+/* Le fond plein écran. Centre la carte horizontalement ET
+   verticalement — padding sur les quatre côtés pour que l'image de
+   fond (et son voile sombre) reste visible tout autour de .card,
+   haut et bas inclus. Avant, .card collait aux bords haut/bas sans
+   aucune marge ; le client a demandé de retrouver du fond visible
+   partout, pas seulement sur les côtés.
+
+   Le voile sombre (premier gradient dans la liste — empilement de
+   background-image, la première couche listée est au-dessus)
+   assombrit l'image en dessous pour que .card ressorte comme
+   l'élément essentiel de la page, demande explicite. background-size
+   et background-position répètent une valeur par couche, dans le
+   même ordre que background-image. Pour ajuster l'intensité, change
+   uniquement le dernier nombre de rgba(10, 6, 24, 0.55) : monte vers
+   0.7 pour plus sombre, descends vers 0.35 pour plus discret. */
+.page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  box-sizing: border-box;
+  background: #1A1130; /* couleur de repli pendant le chargement de l'image */
+}
+
+/* L'image de fond vit dans ::before pour pouvoir y appliquer filter
+   (grayscale + brightness en mode Grim) sans affecter les enfants
+   réels de .page — la carte, le texte, les membres du clan. Un
+   filter sur .page elle-même descendrait sur tout son contenu. */
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(10, 6, 24, 0.55), rgba(10, 6, 24, 0.55)),
+    url('/duchesscats/background/background.png');
+  background-size: cover, cover;
+  background-position: center, center;
+  z-index: 0;
+  transition: filter 0.5s ease;
+}
+
+/* .card et les éléments au-dessus de ::before ont besoin de z-index > 0 */
+
+@media (max-width: 480px) {
+  .page {
+    padding: 20px 12px;
+  }
+}
+
+/* La carte retrouve une hauteur bornée (min-height fixe au lieu de
+   100vh/100dvh) plutôt que de remplir tout l'écran — c'est .page qui
+   gère désormais l'espace vide tout autour via son padding. Coins
+   arrondis remis en place : une carte qui ne touche plus aucun bord
+   de l'écran a de nouveau besoin de border-radius pour ne pas
+   paraître cassée visuellement.
+
+   !important sur border-radius et background : Card (composant
+   partagé) pose toujours ces deux propriétés en style inline — la
+   prop `radius`/le variant pour l'une, getVariantStyle() pour
+   l'autre — et un style inline gagne systématiquement contre une
+   classe externe en CSS standard. C'est l'un des rares cas légitimes
+   d'usage de !important plutôt qu'un signe de mauvais CSS. */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 640px;
+  min-height: 760px;
+  border-radius: 28px !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: radial-gradient(circle at center, #de84cb 0%, #b166c0 60%, #8b51b7 100%) !important; /*//radial-gradient(circle at center, #de84cb 0%, #b166c0 60%, #8b51b7 100%) !important;*/
+  box-sizing: border-box;
+  /* var(--font-duchesscats) posée par next/font/google sur le wrapper
+     .page (voir page.tsx) — héritée ici par tous les enfants texte
+     (titre, accroche, boutons) sans avoir à la répéter sur chaque
+     classe. Fallback sur une police arrondie système si jamais la
+     variable n'est pas chargée. */
+  font-family: var(--font-duchesscats), ui-rounded, system-ui, sans-serif;
+}
+
+/* Tablette / petit desktop : la carte se resserre en largeur — la
+   marge latérale du fond devient plus visible proportionnellement. */
+@media (max-width: 720px) {
+  .card {
+    max-width: 480px;
+    min-height: 680px;
+  }
+}
+
+/* Mobile : la carte se resserre encore mais garde du fond visible
+   tout autour (.page conserve son padding réduit à ce breakpoint,
+   voir plus haut) — elle ne repasse plus en plein écran comme avant. */
+@media (max-width: 480px) {
+  .card {
+    max-width: 100%;
+    min-height: 70vh;
+    min-height: 70dvh;
+    border-radius: 20px !important;
+  }
+}
+
+/* Badge de clan — ancré sur .page (pas sur .card) pour pouvoir
+   déborder visuellement du coin bas-droit de la carte. .card a
+   overflow-x: hidden / overflow-y: auto (nécessaire pour le scroll
+   interne du contenu) — un enfant absolute de .card qui chevauche son
+   bord serait donc rogné net. .clanBadgeWrap se positionne plutôt par
+   rapport à .page, avec des coordonnées calculées pour visuellement
+   chevaucher le coin de .card : à ajuster si CARD_MAX_WIDTH ou le
+   padding de .page changent, puisque la position est en valeurs
+   absolues plutôt que relative à .card lui-même. */
+.clanBadgeWrap {
+  position: absolute;
+  z-index: 10;
+  right: calc(50% - 320px - 8px);
+  bottom: 56px;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .clanBadgeWrap {
+    right: calc(50% - 240px - 8px);
+  }
+}
+
+@media (max-width: 480px) {
+  .clanBadgeWrap {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+/* Le bloc de contenu central. Colonne flex sur toute la hauteur de
+   .card : padding haut = padding bas (symétrique, contrairement à
+   avant où 52px/48px n'étaient pas alignés). Deux groupes enfants —
+   .identityGroup et .linkGroup — séparés par un gap dédié, distinct
+   du gap interne de .linkList qui ne gère que l'espacement entre
+   boutons consécutifs. */
+.content {
+  position: relative;
+  z-index: 5;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* padding-top augmenté (espace de respiration au-dessus de
+     l'avatar demandé), padding-bottom inchangé — la demande porte
+     spécifiquement sur le haut, pas sur une symétrie stricte. */
+  padding: 80px 24px 52px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 480px) {
+  .content {
+    max-width: 100%;
+    padding: 56px 18px 36px;
+  }
+}
+
+@media (max-width: 360px) {
+  .content {
+    padding: 44px 14px 28px;
+  }
+}
+
+/* Groupe identité : avatar, nom, accroche. Le gap avec .linkGroup en
+   dessous est porté ici plutôt que sur la marge de .subtitle, pour
+   que l'espacement entre les deux groupes soit explicite et réglable
+   à un seul endroit plutôt que couplé à la typographie. */
+.identityGroup {
+  text-align: center;
+  flex-shrink: 0;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 480px) {
+  .identityGroup {
+    margin-bottom: 16px;
+  }
+}
+
+/* Groupe liens : occupe tout l'espace vertical restant dans .content
+   (flex: 1) et centre son contenu (.linkList) dans cet espace. Sa
+   largeur est volontairement plus grande que .identityGroup (qui
+   reste sur les 360px hérités de .content) — width négative en
+   marge pour "déborder" symétriquement du conteneur parent et
+   occuper plus de place horizontale, demande explicite vue sur la
+   maquette annotée (la colonne de boutons doit être plus large que
+   le bloc avatar/nom au-dessus). */
+.linkGroup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(100% + 64px);
+  margin-left: -32px;
+  margin-right: -32px;
+}
+
+@media (max-width: 480px) {
+  .linkGroup {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* Avatar — desktop : grande taille avec halo. Rétrécit progressivement
+   pour ne pas dominer l'écran sur mobile, où le contenu utile (les
+   liens) doit primer sur la décoration. */
+.avatarRing {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 16px;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFD6F0, #C9A2FF);
+  box-shadow: 0 0 24px rgba(216,150,255,.5);
+  box-sizing: border-box;
+}
+
+@media (max-width: 480px) {
+  .avatarRing {
+    width: 88px;
+    height: 88px;
+    margin-bottom: 12px;
+  }
+}
+
+/* Typographie — desktop. Note : .subtitle n'a plus de margin-bottom
+   propre à l'espacement inter-groupes, c'est .identityGroup qui porte
+   ce gap maintenant — sa marge ici ne gère que l'espace nom/accroche.
+
+   Tailles agrandies : nom 23px → 30px, accroche 14px → 17px. */
+.name {
+  color: #fff;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.subtitle {
+  color: #fff;
+  font-size: 23px;
+  margin: 0;
+  opacity: 0.85;
+}
+
+@media (max-width: 480px) {
+  .name {
+    font-size: 24px;
+  }
+  .subtitle {
+    font-size: 15px;
+  }
+}
+
+/* Colonne de liens. Gap agrandi sur desktop (les boutons "prennent
+   plus de place" demandé) — se resserre sur mobile où l'espace
+   vertical est plus contraint. */
+.linkList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .linkList {
+    gap: 10px;
+  }
+}
+
+/* Chaque bouton de lien — agrandi au-delà de la taille xl native de
+   Button. !important nécessaire : Button pose son padding en style
+   inline via sizeStyles[size], qui gagnerait contre cette classe
+   sans ça (même raison que .card plus haut dans ce fichier). */
+.linkButton {
+  padding: 18px 24px !important;
+  font-size: 15px !important;
+}
+
+@media (max-width: 480px) {
+  .linkButton {
+    padding: 14px 18px !important;
+    font-size: 14px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODE GRIM CLAN
+   Activé via data-grim="true" sur .page et classes *Grim sur les
+   éléments enfants. Toutes les transitions sont à 0.5s ease pour
+   que la bascule soit perçue comme une transformation progressive,
+   pas un saut brutal.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes grim-pulse-text {
+  0%, 100% { opacity: 1; text-shadow: 0 0 8px rgba(255,255,255,.6); }
+  50%       { opacity: .75; text-shadow: 0 0 20px rgba(255,255,255,1), 0 0 40px rgba(255,255,255,.4); }
+}
+
+@keyframes grim-pulse-border {
+  0%, 100% { border-color: rgba(255,255,255,.25); box-shadow: none; }
+  50%       { border-color: rgba(255,255,255,.8); box-shadow: 0 0 12px rgba(255,255,255,.35); }
+}
+
+/* Le fond passe en noir et blanc désaturé + filtre sombre.
+   Appliqué sur ::before (le pseudo-élément qui porte l'image de fond)
+   plutôt que sur .page elle-même — filter sur .page descendrait sur
+   TOUS ses enfants (carte, membres du clan, badge), ce qui grisait
+   tout le contenu. ::before ne contient que l'image, donc seule
+   l'image est affectée. */
+[data-grim='true'].page::before {
+  filter: grayscale(1) brightness(0.55);
+  transition: filter 0.5s ease;
+}
+
+[data-grim='true'].page {
+  transition: background 0.5s ease;
+}
+
+/* La carte : dégradé violet sombre → noir, plus austère */
+.cardGrim {
+  background: radial-gradient(
+    circle at center,
+    #2A0A2A 0%,
+    #0D000D 55%,
+    #000000 100%
+  ) !important;
+  transition: background 0.5s ease;
+}
+
+/* Le contenu passe en police Creepster */
+.contentGrim {
+  font-family: var(--font-grim), cursive !important;
+}
+
+/* Nom du streamer en mode Grim — blanc pulsant */
+.nameGrim {
+  color: #ffffff !important;
+  animation: grim-pulse-text 2.8s ease-in-out infinite;
+  letter-spacing: 3px;
+}
+
+/* Accroche en mode Grim — blanc plus discret, même pulse */
+.subtitleGrim {
+  color: #ffffff !important;
+  opacity: 0.75 !important;
+  letter-spacing: 1px;
+  animation: grim-pulse-text 2.8s ease-in-out infinite;
+  animation-delay: 0.4s;
+}
+
+/* Boutons en mode Grim — fond sombre lisible, contour blanc pulsant,
+   texte blanc pour contraste max */
+.linkButtonGrim {
+  background: rgba(10, 0, 10, 0.65) !important;
+  color: #ffffff !important;
+  font-family: var(--font-grim), cursive !important;
+  letter-spacing: 2px;
+  animation: grim-pulse-border 2.4s ease-in-out infinite;
+}
